@@ -1,0 +1,29 @@
+{
+  "train_r2": 0.229,
+  "train_adj_r2": 0.229,
+  "test_r2": 0.2292,
+  "test_rmse": 179.7087,
+  "test_mae": 97.3867,
+  "baseline_days": 103.4188,
+  "baseline_test_r2": -0.0,
+  "baseline_test_rmse": 204.6924,
+  "baseline_test_mae": 120.4019,
+  "selection": "Highest R\u00b2 of 2047 combinations where every coefficient has p < 0.05",
+  "covariates": [
+    "Filing Review Type",
+    "Job Type",
+    "Owner Type",
+    "Review Building Code",
+    "log Floor Area",
+    "Special Inspection Count",
+    "In Compliance with NYCECC",
+    "Curb Cut",
+    "Sprinkler",
+    "Shed"
+  ],
+  "rows": {
+    "train": 373348,
+    "test": 160006,
+    "seed": 42
+  }
+}

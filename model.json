@@ -1,0 +1,96 @@
+{
+  "name": "permitpulse_ols_v1",
+  "outcome": "Days to Permit (calendar days)",
+  "intercept": -23.7113,
+  "inputs": [
+    {
+      "name": "Filing Review Type",
+      "label": "Review type",
+      "type": "category",
+      "reference": "Professional Certification",
+      "effects": {
+        "Standard Plan Examination": 121.8043
+      }
+    },
+    {
+      "name": "Job Type",
+      "label": "Job type",
+      "type": "category",
+      "reference": "Alteration",
+      "effects": {
+        "ALT-CO - New Building with Existing Elements to Remain": 34.6081,
+        "Alteration CO": 33.4112,
+        "Full Demolition": 25.8335,
+        "New Building": 93.8043
+      }
+    },
+    {
+      "name": "Owner Type",
+      "label": "Owner type",
+      "type": "category",
+      "reference": "Corporation",
+      "effects": {
+        "Condo Unit Owner or Co-Op Tenant-shareholder": -36.3581,
+        "HPD": -129.3707,
+        "Individual": 11.7515,
+        "NYC Agency": 121.6,
+        "NYCHA/HHC Owned and Operated": 126.987,
+        "Non-Profit Organization Owned and Operated": 40.9148,
+        "Other Government Owned and Operated": 94.3656,
+        "Partnership": 4.5731,
+        "School Construction Authority": 145.2185
+      }
+    },
+    {
+      "name": "Review Building Code",
+      "label": "Building code",
+      "type": "category",
+      "reference": "2022",
+      "effects": {
+        "1968": 2.1233,
+        "2008": 36.2068,
+        "2014": 39.5507,
+        "Prior to 1968": 7.7271
+      }
+    },
+    {
+      "name": "log Floor Area",
+      "label": "Floor area (sq ft)",
+      "type": "number",
+      "coefficient": 3.4915,
+      "max": 770010000,
+      "log": true
+    },
+    {
+      "name": "Special Inspection Count",
+      "label": "Special inspections",
+      "type": "number",
+      "coefficient": 12.7647,
+      "max": 23
+    },
+    {
+      "name": "In Compliance with NYCECC",
+      "label": "Complies with the NYC energy code",
+      "type": "yes/no",
+      "coefficient": 38.7583
+    },
+    {
+      "name": "Curb Cut",
+      "label": "Curb cut work",
+      "type": "yes/no",
+      "coefficient": 251.0044
+    },
+    {
+      "name": "Sprinkler",
+      "label": "Sprinkler work",
+      "type": "yes/no",
+      "coefficient": 37.9597
+    },
+    {
+      "name": "Shed",
+      "label": "Sidewalk shed",
+      "type": "yes/no",
+      "coefficient": -35.6977
+    }
+  ]
+}
