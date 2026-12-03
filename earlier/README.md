@@ -1,10 +1,6 @@
-# PermitPulse regression
+# Earlier modeling code
 
-The website scores `ml/ols_model.json`. `ml/ols_days_to_permit.py` refits that file from `data/dob_now_cleaned.csv`.
+Kept for the record. The v1 model the app uses comes from `select_model.py` in the repo root.
 
-```bash
-python -m pip install -r ml/requirements.txt
-python ml/ols_days_to_permit.py
-```
-
-The script holds out 30% of the rows with seed 42 and writes the training coefficients. `backend/main.py` loads the new file on startup.
+- **11/19 presentation** (Jiayi): `baseline.py`, `regression.py`, `export_coefficients.py`, `filing_run.py`, `charts.py`, with their outputs `regression_coefficients.xlsx`, `filing_run.xlsx` and `charts/`. They read `PermitPulseData2.xlsx`, a local file not in this repo.
+- **OLS on all 11 covariates** (Walter): `ols_days_to_permit.py`, with its outputs `ols_coefficients.csv` and `ols_model.json`. It reads `data/dob_now_cleaned.csv.gz`. Community board had 14 coefficients with p ≥ 0.05, which is why v1 was chosen again by trying every combination.

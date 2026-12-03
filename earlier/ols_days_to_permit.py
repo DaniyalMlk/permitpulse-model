@@ -1,6 +1,6 @@
 """OLS of Days to Permit on the cleaned filing file.
 
-Reads data/dob_now_cleaned.csv. Does not recompute the outcome.
+Reads data/dob_now_cleaned.csv.gz. Does not recompute the outcome.
 Holds out 30% of the rows (seed 42) and fits on the training rows only.
 Writes ml/ols_coefficients.csv and ml/ols_model.json from that training fit.
 """
@@ -13,7 +13,7 @@ import pandas as pd
 import statsmodels.api as sm
 
 ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data" / "dob_now_cleaned.csv"
+DATA = ROOT / "data" / "dob_now_cleaned.csv.gz"
 OUT = Path(__file__).resolve().parent / "ols_coefficients.csv"
 MODEL = Path(__file__).resolve().parent / "ols_model.json"
 MODEL_NAME = "ols_days_to_permit_v1"
