@@ -1,0 +1,62 @@
+{
+  "name": "permitpulse_lightgbm_v2",
+  "outcome": "Days to Permit (calendar days)",
+  "features": [
+    "Filing Review Type",
+    "Job Type",
+    "Owner Type",
+    "Review Building Code",
+    "Borough",
+    "log Floor Area",
+    "Special Inspection Count",
+    "In Compliance with NYCECC",
+    "Curb Cut",
+    "Sprinkler",
+    "Shed",
+    "log Cost",
+    "Cost Missing",
+    "Cost Zero",
+    "Description Score"
+  ],
+  "categories": {
+    "Filing Review Type": [
+      "Professional Certification",
+      "Standard Plan Examination"
+    ],
+    "Job Type": [
+      "Alteration",
+      "New Building",
+      "Alteration CO",
+      "ALT-CO - New Building with Existing Elements to Remain",
+      "Full Demolition"
+    ],
+    "Owner Type": [
+      "Corporation",
+      "Individual",
+      "Partnership",
+      "Non-Profit Organization Owned and Operated",
+      "Condo Unit Owner or Co-Op Tenant-shareholder",
+      "NYCHA/HHC Owned and Operated",
+      "School Construction Authority",
+      "NYC Agency",
+      "Other Government Owned and Operated",
+      "HPD"
+    ],
+    "Review Building Code": [
+      "2022",
+      "2014",
+      "1968",
+      "Prior to 1968",
+      "2008"
+    ],
+    "Borough": [
+      "Manhattan",
+      "Brooklyn",
+      "Queens",
+      "Bronx",
+      "Staten Island"
+    ]
+  },
+  "baseline_days": 103.4188,
+  "range": "10th to 90th percentile"
+}

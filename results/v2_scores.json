@@ -1,0 +1,63 @@
+{
+  "test_filings": 160006,
+  "train_filings": 373348,
+  "split": "select_model.split: seed 42, 30% test (same rows as v1)",
+  "baseline_days": 103.4188,
+  "metrics": {
+    "baseline": {
+      "r2": -0.0,
+      "rmse": 204.6924,
+      "mae": 120.4019,
+      "idle_crew_days": 60.1451,
+      "days_lost_waiting": 60.2568,
+      "right_call_start_60d": 0.3427,
+      "right_call_start_90d": 0.2695,
+      "right_call_start_180d": 0.8417
+    },
+    "v1": {
+      "r2": 0.2292,
+      "rmse": 179.7087,
+      "mae": 97.3867,
+      "idle_crew_days": 48.8843,
+      "days_lost_waiting": 48.5024,
+      "right_call_start_60d": 0.683,
+      "right_call_start_90d": 0.6957,
+      "right_call_start_180d": 0.8233
+    },
+    "v2": {
+      "r2": 0.3879,
+      "rmse": 160.1488,
+      "mae": 80.8317,
+      "idle_crew_days": 40.4202,
+      "days_lost_waiting": 40.4115,
+      "right_call_start_60d": 0.7312,
+      "right_call_start_90d": 0.7673,
+      "right_call_start_180d": 0.8602
+    },
+    "v2_median": {
+      "r2": 0.305,
+      "rmse": 170.6506,
+      "mae": 71.0931,
+      "idle_crew_days": 56.3677,
+      "days_lost_waiting": 14.7253,
+      "right_call_start_60d": 0.7951,
+      "right_call_start_90d": 0.816,
+      "right_call_start_180d": 0.875
+    }
+  },
+  "range_80_coverage": 0.7899,
+  "share_at_or_below_median": 0.5035,
+  "range_80_median_width_days": 140.1,
+  "idle_crew_days_saved_per_job_vs_v1": 8.46,
+  "dollars_saved_per_job_vs_v1": [
+    16928,
+    67713
+  ],
+  "trees": {
+    "middle": 795,
+    "low": 800,
+    "median": 800,
+    "high": 800
+  },
+  "description_matched_share": 0.9836
+}

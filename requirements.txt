@@ -2,3 +2,5 @@ pandas
 numpy
 scipy
 statsmodels
+scikit-learn
+lightgbm
