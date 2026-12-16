@@ -74,6 +74,9 @@ python select_model.py
 | `model.json` | The fitted v1: intercept and each input's coefficients |
 | `train_v2.py` | v2: LightGBM on v1's split, the range models, and v1 vs v2 vs baseline on the same test filings |
 | `results/v2_scores.json`, `results/v2_metrics.csv` | v2, v1 and baseline scores, range coverage, money saved |
+| `random_v2.py` | Allan's start-year check: v2 refit on filings from 2019 on, 2020 on, ... 2024 on, each with a random 30% test set. Saves the window with the lowest test MAE into `model_v2/` (with `scores.json`). Moved here from the app repo |
+| `results/random_scores.json` | Each start year's train and test counts, R², RMSE and MAE |
+| `load_filings.py` | Loads the cleaned filings into the app's Postgres `filings` table (one row per job filing number; the file lists 6 numbers twice). Safe to run again |
 | `model_v2/` | The fitted v2 files. Copied into the app |
 | `walter_v3/` | Walter's v3 pipeline: rebuilds the data from the two DOB NOW exports with day-0 features, a leakage audit, and benchmarks of OLS, LightGBM and CatBoost on a random and a 2023 holdout. `modeling_table.csv.gz` is the table v2 joins for description and cost |
 | `earlier/` | Earlier modeling code: the 11/19 presentation, the OLS on all 11 covariates, and Allan's all-subsets search |

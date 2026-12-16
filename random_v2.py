@@ -8,8 +8,9 @@ Same model as train_v2.py: the same features, the TF-IDF + ridge description sco
 Walter's LightGBM settings. The test labels are never used for fitting. Filing year and
 month stay out.
 
-Writes results/random_scores.json.
-Run from the repo root: python random_v2.py
+Writes results/random_scores.json. The start year with the lowest test MAE
+(the average miss) is saved into model_v2/, which is what later forecasts load.
+Run from the model repo root, where the data files live: python random_v2.py
 """
 import json
 import time
@@ -18,13 +19,16 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
-from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 from sklearn.linear_model import Ridge
 from sklearn.model_selection import KFold
 
 DATA = Path("data/dob_now_cleaned.csv.gz")
 WALTER_TABLE = Path("walter_v3/modeling_table.csv.gz")
-RESULTS = Path("results")
+HERE = Path(__file__).resolve().parent
+RESULTS = HERE / "results"
+MODEL_DIR = HERE / "model_v2"
+QUANTILES = {"low": 0.1, "median": 0.5, "high": 0.9}
 OUTCOME = "Days to Permit"
 SEED = 42
 TEST_SHARE = 0.30
@@ -123,9 +127,11 @@ def encode(df, levels):
     return X
 
 
-def fit_trees(X, y):
+def fit_trees(X, y, objective="regression", alpha=None):
     """Walter's recipe: pick the tree count on a 15% slice of the training rows, then refit on all of them."""
-    settings = dict(TREE_SETTINGS, objective="regression")
+    settings = dict(TREE_SETTINGS, objective=objective)
+    if alpha is not None:
+        settings["alpha"] = alpha
     order = np.random.default_rng(SEED).permutation(len(y))
     n_val = int(round(len(y) * 0.15))
     fit_rows, val_rows = order[n_val:], order[:n_val]
@@ -146,7 +152,91 @@ def metrics(y, pred):
         "r2": float(1 - (error ** 2).sum() / sst),
         "rmse": float(np.sqrt((error ** 2).mean())),
         "mae": float(np.abs(error).mean()),
+        "idle_crew_days": float(np.clip(error, 0, None).mean()),
+        "days_lost_waiting": float(np.clip(-error, 0, None).mean()),
+        **{f"right_call_start_{n}d": float(((pred <= n) == (y <= n)).mean()) for n in (60, 90, 180)},
     }
+
+
+def round_metrics(scored):
+    return {key: round(float(value), 4) for key, value in scored.items()}
+
+
+def text_model_json(vectorizer, ridge):
+    """The fitted description model as plain numbers, so a forecast needs no scikit-learn."""
+    return {
+        "token_pattern": vectorizer.token_pattern,
+        "stop_words": sorted(ENGLISH_STOP_WORDS),
+        "vocabulary": {term: int(i) for term, i in vectorizer.vocabulary_.items()},
+        "idf": [round(float(x), 6) for x in vectorizer.idf_],
+        "coef": [round(float(x), 6) for x in ridge.coef_],
+        "intercept": round(float(ridge.intercept_), 6),
+    }
+
+
+def save_forecast_model(pack):
+    """Refit the range models for the lowest-error window and write the files forecasts load."""
+    X_train, y_train = pack["X_train"], pack["y_train"]
+    X_test, y_test = pack["X_test"], pack["y_test"]
+    print(f"\nSaving the {pack['row']['start_year']} model (lowest average miss) into {MODEL_DIR}")
+    ends = {}
+    trees = {"middle": pack["n_trees"]}
+    for side, quantile in QUANTILES.items():
+        print(f"  {side}", flush=True)
+        model, n_trees = fit_trees(X_train, y_train, "quantile", quantile)
+        ends[side] = model
+        trees[side] = n_trees
+
+    middle_pred = pack["pred"]
+    median = np.clip(ends["median"].predict(X_test), 0, None)
+    low = np.minimum(np.clip(ends["low"].predict(X_test), 0, None), median)
+    high = np.maximum(ends["high"].predict(X_test), median)
+    baseline = float(y_train.mean())
+    row = pack["row"]
+    summary = {
+        "name": "permitpulse_lightgbm_v2",
+        "start_year": row["start_year"],
+        "selected_by": "lowest test MAE among the six start years",
+        "test_filings": row["test_filings"],
+        "train_filings": row["train_filings"],
+        "split": row["split"],
+        "train_from": row["train_from"],
+        "train_through": row["train_through"],
+        "test_from": row["test_from"],
+        "test_through": row["test_through"],
+        "baseline_days": round(baseline, 4),
+        "metrics": {
+            "baseline": round_metrics(metrics(y_test, np.full(len(y_test), baseline))),
+            "v2": round_metrics(metrics(y_test, middle_pred)),
+            "v2_median": round_metrics(metrics(y_test, median)),
+        },
+        "range_80_coverage": round(float(((y_test >= low) & (y_test <= high)).mean()), 4),
+        "share_at_or_below_median": round(float((y_test <= median).mean()), 4),
+        "range_80_median_width_days": round(float(np.median(high - low)), 1),
+        "trees": trees,
+        "description_matched_share": pack["description_matched_share"],
+    }
+    spec = {
+        "name": "permitpulse_lightgbm_v2",
+        "outcome": "Days to Permit (calendar days)",
+        "start_year": row["start_year"],
+        "selected_by": summary["selected_by"],
+        "features": FEATURES,
+        "categories": {name: list(pack["levels"][name]) for name in CATEGORIES},
+        "baseline_days": summary["baseline_days"],
+        "range": "10th to 90th percentile",
+    }
+    MODEL_DIR.mkdir(exist_ok=True)
+    pack["middle"].booster_.save_model(str(MODEL_DIR / "middle.txt"))
+    for side, model in ends.items():
+        model.booster_.save_model(str(MODEL_DIR / f"{side}.txt"))
+    (MODEL_DIR / "description.json").write_text(json.dumps(text_model_json(pack["vectorizer"], pack["ridge"])), encoding="utf-8")
+    (MODEL_DIR / "v2.json").write_text(json.dumps(spec, indent=2), encoding="utf-8")
+    (MODEL_DIR / "scores.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    print(
+        f"  saved {row['start_year']}: MAE {row['mae']:.2f}  RMSE {row['rmse']:.2f}  "
+        f"R2 {row['r2']:.4f}  range coverage {summary['range_80_coverage']:.3f}"
+    )
 
 
 def stamp(value):
@@ -160,9 +250,11 @@ def main():
     text = df["Description"].to_numpy()
     dates = df["Filing Date"]
     print(f"{len(df):,} filings in file order. Random {TEST_SHARE:.0%} test, seed {SEED}.")
+    matched_share = round(float((df["Description"] != "").mean()), 4)
 
     RESULTS.mkdir(exist_ok=True)
     results = []
+    best_pack = None
     for year in START_YEARS:
         t0 = time.perf_counter()
         start = pd.Timestamp(year=year, month=1, day=1)
@@ -187,7 +279,8 @@ def main():
         description_score[test_idx] = ridge.predict(vectorizer.transform(text[test_idx]))
         df["Description Score"] = description_score
 
-        X = encode(df, category_levels(df, train_idx))
+        levels = category_levels(df, train_idx)
+        X = encode(df, levels)
         print("  lightgbm", flush=True)
         model, n_trees = fit_trees(X[train_idx], y[train_idx])
         pred = np.clip(model.predict(X[test_idx]), 0, None)
@@ -211,9 +304,24 @@ def main():
             f"trees {n_trees}  ({row['seconds']}s)"
         )
         (RESULTS / "random_scores.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+        if best_pack is None or row["mae"] < best_pack["row"]["mae"]:
+            best_pack = {
+                "row": row,
+                "vectorizer": vectorizer,
+                "ridge": ridge,
+                "levels": levels,
+                "X_train": np.ascontiguousarray(X[train_idx]),
+                "X_test": np.ascontiguousarray(X[test_idx]),
+                "y_train": np.ascontiguousarray(y[train_idx]),
+                "y_test": np.ascontiguousarray(y[test_idx]),
+                "pred": pred.copy(),
+                "middle": model,
+                "n_trees": n_trees,
+                "description_matched_share": matched_share,
+            }
 
-    best = max(results, key=lambda row: row["r2"])
-    print("\nBest by R2:", json.dumps(best, indent=2))
+    save_forecast_model(best_pack)
+    print("\nLowest average miss:", json.dumps(best_pack["row"], indent=2))
     print(f"Finished in {time.perf_counter() - started:.1f}s")
 
 
